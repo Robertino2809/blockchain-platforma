@@ -7,7 +7,15 @@
 - **Modul:** skupljanje sredstava (ETH)
 
 ### Prva transakcija
-(popunit ću kad pošaljem ETH)
+- **Pošiljatelj:** 0x21ae280e0B5EDF4ac708ff24821c79850E3EcA18
+- **Primatelj:** 0xb9B45187EA815BBbFa348d93BFB5FE8B33E4CB74
+- **Hash:** 0x1653cb360754875a2729958bef03a19421c1f18532996a15a63b20e51a7a91da
+- **Broj bloka:** 12250959
+- **Nonce:** 0
+- **Gas Used:** 21,000
+- **Gas Price:** 1.50000001 Gwei
+- **Fee:** 0.00003150000021 ETH
+- **Provjera:** 21 000 × 1.50000001 Gwei = 31,500.00021 Gwei = 0.00003150000021 ETH
 
 ### 2026-11-30 — Prvi ciklus s AI-jem (intervju)
 - **Tražio sam:** da se AI ponaša kao poslovni analitičar za blockchain aplikacije. Objasnio sam mu da izrađujem aplikaciju za transparentno financiranje gradskih projekata u gradu Slatini. Tražio sam da mi postavi pet pitanja, jedno po jedno, o korisnicima, što dobivaju i što se ne smije dogoditi, te da na kraju sažme što je razumio. Tražio sam ga da mi ne predlaže funkcionalnosti koje mu nisam spominjao. Prompt:
