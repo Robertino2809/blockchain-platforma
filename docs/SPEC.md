@@ -57,11 +57,12 @@ Uloge su odvojene. Vlasnik nije automatski administrator; ako treba, postavlja s
 |---|---|---|---|---|
 | `uplati()` (payable) | bilo tko | ETH | prima ETH u fond, izdaje uplatitelju iznos / 0,001 ETH bodova SLT, emitira `Uplata` | iznos manji od 0,001 ETH ili veći od 1 ETH: "Uplata mora biti od 0.001 do 1 ETH"; nije višekratnik 0,001 ETH: "Uplata mora biti visekratnik 0.001 ETH" |
 | `objaviProjekt(naziv, rok)` | administrator | tekst, vrijeme (unix) | stvara projekt, vraća njegov id, emitira `ProjektObjavljen` | nije administrator: "Nisi administrator"; prazan naziv: "Naziv je obavezan"; rok nije u budućnosti: "Rok mora biti u buducnosti" |
-| `dodajFazu(projektId, opis, cijena, izvodac)` | administrator | id, tekst, wei, adresa | dodaje aktivnu fazu projektu, pamti administratora koji ju je dodao, emitira `FazaDodana` | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; cijena 0: "Cijena mora biti veca od 0"; izvođač adresa nula: "Neispravna adresa" |
+| `dodajFazu(projektId, opis, cijena, izvodac)` | administrator | id, tekst, wei, adresa | dodaje aktivnu fazu projektu, pamti administratora koji ju je dodao, vraća id nove faze, emitira `FazaDodana` | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; cijena 0: "Cijena mora biti veca od 0"; izvođač adresa nula: "Neispravna adresa" |
 | `potvrdiFazu(projektId, fazaId)` | administrator (drugi, ne onaj koji je zadnji uređivao fazu) | id, id | označi fazu isplaćenom, pošalje trenutnu cijenu izvođaču, emitira `FazaIsplacena` | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; faza ne postoji: "Faza ne postoji"; već isplaćena: "Faza je vec isplacena"; otkazana: "Faza je otkazana"; isti administrator koji je dodao fazu ili zadnji promijenio cijenu: "Isti administrator ne moze potvrditi"; fond manji od cijene: "Nema dovoljno sredstava"; slanje nije uspjelo: "Isplata nije uspjela" |
 | `promijeniCijenu(projektId, fazaId, novaCijena, obrazlozenje)` | administrator | id, id, wei, tekst | mijenja cijenu, pamti tko je zadnji promijenio cijenu, emitira `CijenaPromijenjena` sa starom i novom cijenom i obrazloženjem | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; faza ne postoji: "Faza ne postoji"; već isplaćena: "Faza je vec isplacena"; otkazana: "Faza je otkazana"; nova cijena 0: "Cijena mora biti veca od 0"; prazno obrazloženje: "Obrazlozenje je obavezno" |
 | `otkaziFazu(projektId, fazaId, obrazlozenje)` | administrator | id, id, tekst | označi fazu otkazanom, emitira `FazaOtkazana` s obrazloženjem | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; faza ne postoji: "Faza ne postoji"; već isplaćena: "Faza je vec isplacena"; već otkazana: "Faza je otkazana"; prazno obrazloženje: "Obrazlozenje je obavezno" |
-| `projekt(projektId)`, `faza(projektId, fazaId)`, `brojProjekata()`, `stanjeFonda()` | svi (čitanje) | id | vraćaju podatke | nepostojeći id: "Projekt ne postoji" / "Faza ne postoji" |
+| `projekt(projektId)`, `faza(projektId, fazaId)`, `brojProjekata()`, `stanjeFonda()` | svi (čitanje) | id | `projekt` vraća `naziv, rok, brojFaza`; `faza` vraća `opis, cijena, izvodac, status, zadnjiUredio`; `brojProjekata` vraća broj projekata; `stanjeFonda` vraća ETH saldo modula | nepostojeći id: "Projekt ne postoji" / "Faza ne postoji" |
+| `token()` | svi (čitanje) | — | vraća adresu tokena SLT | ne pada |
 
 Izravno slanje ETH-a na adresu modula (bez poziva `uplati`) se odbija, jer bi zaobišlo izdavanje bodova. ETH ipak može stići na ugovor bez poziva (npr. `selfdestruct` drugog ugovora), pa stanje fonda može biti veće od zbroja uplata umanjenog za isplate; takav ETH se troši za isplate kao i ostatak fonda.
 
@@ -79,7 +80,7 @@ Izravno slanje ETH-a na adresu modula (bez poziva `uplati`) se odbija, jer bi za
 | `uplati` | da | da | da | da | da |
 | `objaviProjekt` | ne (osim ako je i administrator) | da | ne | ne | ne |
 | `dodajFazu` | ne (osim ako je i administrator) | da | ne | ne | ne |
-| `potvrdiFazu` | ne (osim ako je i administrator) | da | ne | ne | ne |
+| `potvrdiFazu` | ne (osim ako je i administrator) | da (ako nije zadnji uređivao fazu) | ne | ne | ne |
 | `promijeniCijenu` | ne (osim ako je i administrator) | da | ne | ne | ne |
 | `otkaziFazu` | ne (osim ako je i administrator) | da | ne | ne | ne |
 | čitanje (`balanceOf`, `projekt`, `faza`, `stanjeFonda`…) | da | da | da | da | da |
@@ -148,6 +149,7 @@ Naziv projekta, opis faze i obrazloženja su slobodan tekst koji trajno ostaje n
 - **K34:** Zadano fond ima 2 ETH, a cijena faze je promijenjena s 1 ETH na 0,7 ETH, kada drugi administrator pozove `potvrdiFazu`, tada izvođač dobiva 0,7 ETH i emitiran je `FazaIsplacena(projektId, fazaId, izvodac, 0,7 ETH)`.
 - **K35:** Zadano projekt 5 ne postoji, kada administrator pozove `potvrdiFazu(5, 0)`, `promijeniCijenu(5, 0, …)` ili `otkaziFazu(5, 0, …)`, tada transakcija pada s porukom "Projekt ne postoji".
 - **K36:** Zadano adresa nije administrator, kada pozove `potvrdiFazu(99, 99)` za nepostojeći projekt, tada transakcija pada s porukom "Nisi administrator" (ovlast se provjerava prva).
+- **K37:** Zadano modul je objavljen s adresom tokena T, kada se pozove `token()`, tada vraća T.
 
 ## Izvan opsega
 - održavanje grada i ostali troškovi koji nisu faze projekata
@@ -172,4 +174,22 @@ Naziv projekta, opis faze i obrazloženja su slobodan tekst koji trajno ostaje n
 Trenutno nema otvorenih pitanja.
 
 ## Sljedivost
-(popunjava se u etapi 3)
+| Funkcija | Kriteriji |
+|---|---|
+| `postaviAdministratora` | K2, K3, K8, K32 |
+| `jeAdministrator` | K3 |
+| `postaviModul` | K26, K27, K28, K29, K30 |
+| `izdaj` | K1, K6a, K6b, K9, K31 |
+| `balanceOf`, `decimals` (ERC-20) | K1, K4 |
+| `transfer` (ERC-20) | K4 |
+| `transferFrom` (ERC-20) | K5 |
+| `renounceOwnership` (Ownable) | K7 |
+| `uplati` | K1, K9, K10, K11a, K11b, K31 |
+| `objaviProjekt` | K12, K13, K24 |
+| `dodajFazu` | K12, K13, K14, K23 |
+| `potvrdiFazu` | K12, K15, K16, K17, K22, K33, K34, K35, K36 |
+| `promijeniCijenu` | K12, K18, K19, K20, K22, K35 |
+| `otkaziFazu` | K12, K21, K22, K25, K35 |
+| `projekt`, `faza`, `brojProjekata` | K13, K15 |
+| `stanjeFonda` | K9, K15 |
+| `token` | K37 |
