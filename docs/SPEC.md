@@ -22,29 +22,30 @@ Uloge su odvojene. Vlasnik nije automatski administrator; ako treba, postavlja s
 | Ukupna količina | Bez gornje granice. SLT nije sredstvo plaćanja nego zapis doprinosa; granica bi značila da građani nakon nekog vremena plaćaju, a ne dobivaju zapis. |
 | Prenosivost | Neprenosiv. `transfer` i `transferFrom` uvijek padaju s porukom "Token nije prenosiv". `approve` je dopušten, ali nema učinka jer `transferFrom` uvijek pada. |
 | Trošenje | Ne može se potrošiti ni spaliti. Bodovi se izdaju automatski prema uplati, pa nema greške koju bi trebalo ispraviti; spaljivanje bi gradu dalo moć brisanja doprinosa. |
-| Administratori | Samo vlasnik dodaje i uklanja administratore. Administrator ne može ukloniti drugog administratora ni vlasnika. |
-| Gubitak ključa | Vlasništvo se može prenijeti (`transferOwnership`), npr. pri promjeni gradonačelnika. Grad čuva seed frazu izvan lanca. Potpuni gubitak ključa je prihvaćeni rizik (u produkciji: multisig, vidi Izvan opsega). `renounceOwnership` nije dopušten. |
+| Administratori | Samo vlasnik dodaje i uklanja administratore. Administrator ne može ukloniti drugog administratora ni vlasnika. Svaka promjena emitira događaj `AdministratorPromijenjen`, pa se iz zapisa vidi tko je kada imao ovlast. `transferOwnership` ne uklanja automatski bivšeg vlasnika iz administratora; novi vlasnik ga uklanja pozivom `postaviAdministratora(bivsiVlasnik, false)`. |
+| Gubitak ključa | Vlasništvo se može prenijeti (`transferOwnership`), npr. pri promjeni gradonačelnika. Čuvanje seed fraze izvan lanca i prihvaćanje rizika potpunog gubitka ključa su procesni zahtjevi gradske uprave, a ne svojstva ugovora (u produkciji: multisig, vidi Izvan opsega). `renounceOwnership` nije dopušten. |
 
 ## Odluke o modulu
 | Pitanje iz skripte | Odluka |
 |---|---|
-| Cilj i rok | Jedan zajednički fond za sve projekte. Cilj projekta je zbroj cijena njegovih faza (informativno). Svaki projekt ima rok do kojeg treba biti gotov. |
+| Cilj i rok | Jedan zajednički fond za sve projekte, pa projekt nema zaseban cilj skupljanja. Ukupnu cijenu projekta (zbroj faza) računa sučelje, ugovor je ne sprema. Svaki projekt ima rok do kojeg treba biti gotov. |
 | Što ako cilj nije dosegnut do roka | Rok je informacija: sprema se na lanac i svatko ga vidi, ali nakon roka ugovor ništa ne blokira. |
 | Tko i kada isplaćuje | Ugovor automatski, u istoj transakciji u kojoj administrator potvrdi fazu, šalje cijenu faze izvođaču te faze. Svaka faza ima svog izvođača. Faza se označi kao isplaćena prije slanja ETH-a; ETH se šalje preko `call` s provjerom. |
-| Minimalna uplata | 0,001 ETH. Uplata mora biti višekratnik 0,001 ETH, inače se odbija. Najviša uplata je 1 ETH. |
+| Minimalna uplata | 0,001 ETH. Uplata mora biti višekratnik 0,001 ETH, inače se odbija. Najviša uplata je 1 ETH po transakciji (ne po adresi); granica štiti od pogrešno upisanog iznosa, a ne ograničava ukupni doprinos. |
 | Povlačenje prije roka | Ne. Uplata je porez/prirez, a porez je obavezan. Funkcija za povrat ne postoji. |
 | Bodovi za uplatu | Da, svi koji uplate (građani i grad) dobivaju SLT po istom pravilu, jer ugovor vidi samo adrese. |
-| Promjena cijene | Administrator smije promijeniti cijenu aktivne (nepotvrđene, neotkazane) faze, na manju ili veću, ali ne na 0. Uz promjenu se obavezno bilježe stara cijena, nova cijena i obrazloženje. |
+| Promjena cijene | Administrator smije promijeniti cijenu aktivne (nepotvrđene, neotkazane) faze, na manju ili veću, ali ne na 0. Uz promjenu se obavezno bilježe stara cijena, nova cijena i obrazloženje. Pri potvrdi se isplaćuje trenutna (zadnja) cijena faze. |
 | Otkazivanje | Administrator smije otkazati aktivnu fazu, uz obavezno obrazloženje. Otkazivanje je konačno: otkazana faza se ne može potvrditi, promijeniti ni ponovno aktivirati. Novac ostaje u fondu. Projektu se smiju dodavati nove faze i nakon što je neka faza isplaćena ili otkazana. |
+| Načelo četiri oka | Administrator koji je dodao fazu ili joj zadnji promijenio cijenu ne može je potvrditi; potvrdu mora dati drugi administrator. Time nijedan administrator sam ne može isplatiti novac (npr. dodati fazu sa svojom adresom ili podići cijenu pa odmah potvrditi). Potvrda drugog administratora je odobrenje promjene. Puno odobravanje M od N je izvan opsega. |
 
 ## Funkcije
 
 ### Token (SlatinaToken)
 | Funkcija | Tko smije | Ulaz | Što radi | Kada pada (poruka) |
 |---|---|---|---|---|
-| `postaviAdministratora(adresa, aktivan)` | vlasnik | adresa, true/false | dodaje ili uklanja administratora | nije vlasnik: "Nisi vlasnik"; adresa nula: "Neispravna adresa" |
+| `postaviAdministratora(adresa, aktivan)` | vlasnik | adresa, true/false | dodaje ili uklanja administratora, emitira `AdministratorPromijenjen(adresa, aktivan)` | nije vlasnik: "Nisi vlasnik"; adresa nula: "Neispravna adresa" |
 | `jeAdministrator(adresa)` | svi (čitanje) | adresa | vraća je li adresa administrator | ne pada |
-| `postaviModul(adresa)` | vlasnik | adresa modula | postavlja adresu modula koji smije izdavati SLT | nije vlasnik: "Nisi vlasnik"; adresa nula: "Neispravna adresa"; modul već postavljen: "Modul je vec postavljen" (modul se postavlja samo jednom i ne može se promijeniti) |
+| `postaviModul(adresa)` | vlasnik | adresa modula | postavlja adresu modula koji smije izdavati SLT, emitira `ModulPostavljen(adresa)` | nije vlasnik: "Nisi vlasnik"; adresa nula: "Neispravna adresa"; adresa nije ugovor (nema koda): "Modul mora biti ugovor"; modul već postavljen: "Modul je vec postavljen" (modul se postavlja samo jednom i ne može se promijeniti) |
 | `izdaj(primatelj, kolicina)` | samo modul | adresa, broj bodova | izdaje SLT primatelju | nije modul: "Samo modul izdaje bodove" |
 | `transfer`, `transferFrom` | nitko | standardni ERC-20 | — | uvijek: "Token nije prenosiv" |
 | `renounceOwnership` | nitko | — | — | uvijek: "Odricanje nije dopusteno" |
@@ -56,13 +57,15 @@ Uloge su odvojene. Vlasnik nije automatski administrator; ako treba, postavlja s
 |---|---|---|---|---|
 | `uplati()` (payable) | bilo tko | ETH | prima ETH u fond, izdaje uplatitelju iznos / 0,001 ETH bodova SLT, emitira `Uplata` | iznos manji od 0,001 ETH ili veći od 1 ETH: "Uplata mora biti od 0.001 do 1 ETH"; nije višekratnik 0,001 ETH: "Uplata mora biti visekratnik 0.001 ETH" |
 | `objaviProjekt(naziv, rok)` | administrator | tekst, vrijeme (unix) | stvara projekt, vraća njegov id, emitira `ProjektObjavljen` | nije administrator: "Nisi administrator"; prazan naziv: "Naziv je obavezan"; rok nije u budućnosti: "Rok mora biti u buducnosti" |
-| `dodajFazu(projektId, opis, cijena, izvodac)` | administrator | id, tekst, wei, adresa | dodaje aktivnu fazu projektu, emitira `FazaDodana` | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; cijena 0: "Cijena mora biti veca od 0"; izvođač adresa nula: "Neispravna adresa" |
-| `potvrdiFazu(projektId, fazaId)` | administrator | id, id | označi fazu isplaćenom, pošalje cijenu izvođaču, emitira `FazaIsplacena` | nije administrator: "Nisi administrator"; faza ne postoji: "Faza ne postoji"; već isplaćena: "Faza je vec isplacena"; otkazana: "Faza je otkazana"; fond manji od cijene: "Nema dovoljno sredstava"; slanje nije uspjelo: "Isplata nije uspjela" |
-| `promijeniCijenu(projektId, fazaId, novaCijena, obrazlozenje)` | administrator | id, id, wei, tekst | mijenja cijenu, emitira `CijenaPromijenjena` sa starom i novom cijenom i obrazloženjem | nije administrator: "Nisi administrator"; faza ne postoji: "Faza ne postoji"; već isplaćena: "Faza je vec isplacena"; otkazana: "Faza je otkazana"; nova cijena 0: "Cijena mora biti veca od 0"; prazno obrazloženje: "Obrazlozenje je obavezno" |
-| `otkaziFazu(projektId, fazaId, obrazlozenje)` | administrator | id, id, tekst | označi fazu otkazanom, emitira `FazaOtkazana` s obrazloženjem | nije administrator: "Nisi administrator"; faza ne postoji: "Faza ne postoji"; već isplaćena: "Faza je vec isplacena"; već otkazana: "Faza je otkazana"; prazno obrazloženje: "Obrazlozenje je obavezno" |
+| `dodajFazu(projektId, opis, cijena, izvodac)` | administrator | id, tekst, wei, adresa | dodaje aktivnu fazu projektu, pamti administratora koji ju je dodao, emitira `FazaDodana` | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; cijena 0: "Cijena mora biti veca od 0"; izvođač adresa nula: "Neispravna adresa" |
+| `potvrdiFazu(projektId, fazaId)` | administrator (drugi, ne onaj koji je zadnji uređivao fazu) | id, id | označi fazu isplaćenom, pošalje trenutnu cijenu izvođaču, emitira `FazaIsplacena` | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; faza ne postoji: "Faza ne postoji"; već isplaćena: "Faza je vec isplacena"; otkazana: "Faza je otkazana"; isti administrator koji je dodao fazu ili zadnji promijenio cijenu: "Isti administrator ne moze potvrditi"; fond manji od cijene: "Nema dovoljno sredstava"; slanje nije uspjelo: "Isplata nije uspjela" |
+| `promijeniCijenu(projektId, fazaId, novaCijena, obrazlozenje)` | administrator | id, id, wei, tekst | mijenja cijenu, pamti tko je zadnji promijenio cijenu, emitira `CijenaPromijenjena` sa starom i novom cijenom i obrazloženjem | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; faza ne postoji: "Faza ne postoji"; već isplaćena: "Faza je vec isplacena"; otkazana: "Faza je otkazana"; nova cijena 0: "Cijena mora biti veca od 0"; prazno obrazloženje: "Obrazlozenje je obavezno" |
+| `otkaziFazu(projektId, fazaId, obrazlozenje)` | administrator | id, id, tekst | označi fazu otkazanom, emitira `FazaOtkazana` s obrazloženjem | nije administrator: "Nisi administrator"; projekt ne postoji: "Projekt ne postoji"; faza ne postoji: "Faza ne postoji"; već isplaćena: "Faza je vec isplacena"; već otkazana: "Faza je otkazana"; prazno obrazloženje: "Obrazlozenje je obavezno" |
 | `projekt(projektId)`, `faza(projektId, fazaId)`, `brojProjekata()`, `stanjeFonda()` | svi (čitanje) | id | vraćaju podatke | nepostojeći id: "Projekt ne postoji" / "Faza ne postoji" |
 
-Izravno slanje ETH-a na adresu modula (bez poziva `uplati`) se odbija, jer bi zaobišlo izdavanje bodova.
+Izravno slanje ETH-a na adresu modula (bez poziva `uplati`) se odbija, jer bi zaobišlo izdavanje bodova. ETH ipak može stići na ugovor bez poziva (npr. `selfdestruct` drugog ugovora), pa stanje fonda može biti veće od zbroja uplata umanjenog za isplate; takav ETH se troši za isplate kao i ostatak fonda.
+
+**Redoslijed provjera** (kad vrijedi više uvjeta za pad, javlja se prvi po ovom redu): ovlast → postojanje projekta → postojanje faze → status faze → ulazni podaci → sredstva u fondu.
 
 ## Matrica ovlasti
 | Funkcija | Vlasnik | Administrator | Uplatitelj | Izvođač | Posjetitelj |
@@ -82,11 +85,11 @@ Izravno slanje ETH-a na adresu modula (bez poziva `uplati`) se odbija, jer bi za
 | čitanje (`balanceOf`, `projekt`, `faza`, `stanjeFonda`…) | da | da | da | da | da |
 
 ## Model podataka na lancu
-**Token:** saldo SLT po adresi, ukupna količina, vlasnik, popis administratora (adresa → da/ne), adresa modula.
+**Token:** saldo SLT po adresi, ukupna količina, vlasnik, popis administratora (adresa → da/ne), adresa modula. Događaji: `AdministratorPromijenjen(adresa, aktivan)`, `ModulPostavljen(adresa)` i standardni ERC-20 `Transfer` pri izdavanju.
 
 **Modul:**
 - Projekt: `id`, `naziv`, `rok` (unix vrijeme), broj faza.
-- Faza: `id`, `opis`, `cijena` (wei), `izvodac` (adresa), `status` (Aktivna / Isplacena / Otkazana).
+- Faza: `id` (numerira se po projektu, od 0), `opis`, `cijena` (wei), `izvodac` (adresa), `status` (Aktivna / Isplacena / Otkazana), `zadnjiUredio` (administrator koji je dodao fazu ili joj zadnji promijenio cijenu).
 - Stanje fonda = ETH saldo ugovora modula.
 - Događaji (trajni javni zapis): `Uplata(uplatitelj, iznos, bodovi)`, `ProjektObjavljen(projektId, naziv, rok)`, `FazaDodana(projektId, fazaId, cijena, izvodac)`, `FazaIsplacena(projektId, fazaId, izvodac, iznos)`, `CijenaPromijenjena(projektId, fazaId, staraCijena, novaCijena, obrazlozenje)`, `FazaOtkazana(projektId, fazaId, obrazlozenje)`.
 
@@ -98,6 +101,8 @@ Izravno slanje ETH-a na adresu modula (bez poziva `uplati`) se odbija, jer bi za
 - dokumentacija projekta (nacrti, troškovnici, fotografije radova)
 - seed fraza i privatni ključevi
 
+Naziv projekta, opis faze i obrazloženja su slobodan tekst koji trajno ostaje na lancu. Službenici u njih ne smiju upisivati osobne podatke (imena, OIB-e); to je procesno pravilo gradske uprave jer ga ugovor ne može provjeriti.
+
 ## Kriteriji prihvaćanja
 
 ### Token
@@ -106,18 +111,20 @@ Izravno slanje ETH-a na adresu modula (bez poziva `uplati`) se odbija, jer bi za
 - **K3:** Zadano vlasnik, kada pozove `postaviAdministratora(C, true)`, tada `jeAdministrator(C)` vraća true; kada zatim pozove `postaviAdministratora(C, false)`, tada `jeAdministrator(C)` vraća false.
 - **K4:** Zadano A ima 5 SLT, kada pozove `transfer(B, 1)`, tada transakcija pada s porukom "Token nije prenosiv", a salda A i B se ne mijenjaju.
 - **K5:** Zadano A ima 5 SLT i odobrio je B-u 5 SLT, kada B pozove `transferFrom(A, B, 1)`, tada transakcija pada s porukom "Token nije prenosiv".
-- **K6:** Zadano adresa nije modul (ni vlasnik), kada pozove `izdaj(A, 10)`, tada transakcija pada s porukom "Samo modul izdaje bodove".
+- **K6a:** Zadano adresa B nije modul ni vlasnik, kada pozove `izdaj(A, 10)`, tada transakcija pada s porukom "Samo modul izdaje bodove".
+- **K6b:** Zadano vlasnik (koji nije modul), kada pozove `izdaj(A, 10)`, tada transakcija pada s porukom "Samo modul izdaje bodove".
 - **K7:** Zadano vlasnik, kada pozove `renounceOwnership`, tada transakcija pada s porukom "Odricanje nije dopusteno", a vlasnik ostaje isti.
 - **K8:** Zadano administrator C nije vlasnik, kada pozove `postaviAdministratora(D, false)` za drugog administratora D, tada transakcija pada s porukom "Nisi vlasnik", a D ostaje administrator.
 
 ### Modul
 - **K9:** Zadano fond je prazan, kada adresa A pozove `uplati` s 0,01 ETH, tada stanje fonda je 0,01 ETH, A ima 10 SLT i emitiran je događaj `Uplata(A, 0,01 ETH, 10)`.
 - **K10:** Zadano bilo koja adresa, kada pozove `uplati` s 0,0015 ETH, tada transakcija pada s porukom "Uplata mora biti visekratnik 0.001 ETH", a stanje fonda i saldo SLT se ne mijenjaju.
-- **K11:** Zadano bilo koja adresa, kada pozove `uplati` s 1,001 ETH (ili s 0 ETH), tada transakcija pada s porukom "Uplata mora biti od 0.001 do 1 ETH".
+- **K11a:** Zadano bilo koja adresa, kada pozove `uplati` s 1,001 ETH, tada transakcija pada s porukom "Uplata mora biti od 0.001 do 1 ETH".
+- **K11b:** Zadano bilo koja adresa, kada pozove `uplati` s 0 ETH, tada transakcija pada s porukom "Uplata mora biti od 0.001 do 1 ETH".
 - **K12:** Zadano adresa nije administrator, kada pozove `objaviProjekt`, `dodajFazu`, `potvrdiFazu`, `promijeniCijenu` ili `otkaziFazu`, tada transakcija pada s porukom "Nisi administrator".
-- **K13:** Zadano administrator, kada pozove `objaviProjekt("Glavna ulica", rok)` i zatim `dodajFazu(0, "Skidanje asfalta", 1 ETH, izvodac)`, tada projekt 0 postoji s tim nazivom i rokom, a faza 0 ima cijenu 1 ETH, tog izvođača i status Aktivna.
+- **K13:** Zadano administrator, kada pozove `objaviProjekt("Glavna ulica", rok)` i zatim `dodajFazu(0, "Skidanje asfalta", 1 ETH, izvodac)`, tada `brojProjekata()` vraća 1, `projekt(0)` vraća naziv "Glavna ulica", taj rok i 1 fazu, `faza(0, 0)` vraća cijenu 1 ETH, tog izvođača i status Aktivna, te su emitirani `ProjektObjavljen(0, "Glavna ulica", rok)` i `FazaDodana(0, 0, 1 ETH, izvodac)`.
 - **K14:** Zadano administrator, kada pozove `dodajFazu` s cijenom 0, tada transakcija pada s porukom "Cijena mora biti veca od 0".
-- **K15:** Zadano fond ima 2 ETH i faza 0 projekta 0 je aktivna s cijenom 1 ETH, kada administrator pozove `potvrdiFazu(0, 0)`, tada izvođač dobije 1 ETH, fond ima 1 ETH, faza ima status Isplacena i emitiran je `FazaIsplacena`.
+- **K15:** Zadano fond ima 2 ETH i faza 0 projekta 0 je aktivna s cijenom 1 ETH, kada administrator pozove `potvrdiFazu(0, 0)`, tada izvođač dobije 1 ETH, fond ima 1 ETH, faza ima status Isplacena i emitiran je `FazaIsplacena(0, 0, izvodac, 1 ETH)`.
 - **K16:** Zadano faza je već isplaćena, kada administrator ponovno pozove `potvrdiFazu` za tu fazu, tada transakcija pada s porukom "Faza je vec isplacena", a izvođač ne dobiva ništa.
 - **K17:** Zadano fond ima 0,5 ETH i aktivna faza ima cijenu 1 ETH, kada administrator pozove `potvrdiFazu`, tada transakcija pada s porukom "Nema dovoljno sredstava", a faza ostaje Aktivna.
 - **K18:** Zadano aktivna faza ima cijenu 1 ETH, kada administrator pozove `promijeniCijenu` s novom cijenom 1,2 ETH i obrazloženjem "Poskupljenje asfalta", tada faza ima cijenu 1,2 ETH i emitiran je `CijenaPromijenjena(projektId, fazaId, 1 ETH, 1,2 ETH, "Poskupljenje asfalta")`.
@@ -128,6 +135,19 @@ Izravno slanje ETH-a na adresu modula (bez poziva `uplati`) se odbija, jer bi za
 - **K23:** Zadano projekt 5 ne postoji, kada administrator pozove `dodajFazu(5, …)`, tada transakcija pada s porukom "Projekt ne postoji".
 - **K24:** Zadano administrator, kada pozove `objaviProjekt` s rokom koji je u prošlosti, tada transakcija pada s porukom "Rok mora biti u buducnosti".
 - **K25:** Zadano aktivna faza, kada administrator pozove `otkaziFazu` s praznim obrazloženjem, tada transakcija pada s porukom "Obrazlozenje je obavezno", a faza ostaje Aktivna.
+
+### Dodano nakon kritike
+- **K26:** Zadano adresa B nije vlasnik, kada pozove `postaviModul`, tada transakcija pada s porukom "Nisi vlasnik".
+- **K27:** Zadano vlasnik, kada pozove `postaviModul` s adresom nula, tada transakcija pada s porukom "Neispravna adresa".
+- **K28:** Zadano vlasnik, kada pozove `postaviModul` s adresom običnog novčanika (bez koda), tada transakcija pada s porukom "Modul mora biti ugovor".
+- **K29:** Zadano modul je već postavljen, kada vlasnik ponovno pozove `postaviModul`, tada transakcija pada s porukom "Modul je vec postavljen".
+- **K30:** Zadano vlasnik, kada pozove `postaviModul(M)` s adresom ugovora modula, tada je emitiran `ModulPostavljen(M)`.
+- **K31:** Zadano modul nije postavljen u tokenu, kada adresa A pozove `uplati` s 0,001 ETH, tada transakcija pada s porukom "Samo modul izdaje bodove", a stanje fonda je 0.
+- **K32:** Zadano vlasnik, kada pozove `postaviAdministratora(C, true)`, tada je emitiran `AdministratorPromijenjen(C, true)`; kada zatim pozove `postaviAdministratora(C, false)`, tada je emitiran `AdministratorPromijenjen(C, false)`.
+- **K33:** Zadano administrator C je dodao fazu (ili joj zadnji promijenio cijenu), kada C pozove `potvrdiFazu` za tu fazu, tada transakcija pada s porukom "Isti administrator ne moze potvrditi"; kada istu fazu potvrdi drugi administrator D, tada isplata uspijeva.
+- **K34:** Zadano fond ima 2 ETH, a cijena faze je promijenjena s 1 ETH na 0,7 ETH, kada drugi administrator pozove `potvrdiFazu`, tada izvođač dobiva 0,7 ETH i emitiran je `FazaIsplacena(projektId, fazaId, izvodac, 0,7 ETH)`.
+- **K35:** Zadano projekt 5 ne postoji, kada administrator pozove `potvrdiFazu(5, 0)`, `promijeniCijenu(5, 0, …)` ili `otkaziFazu(5, 0, …)`, tada transakcija pada s porukom "Projekt ne postoji".
+- **K36:** Zadano adresa nije administrator, kada pozove `potvrdiFazu(99, 99)` za nepostojeći projekt, tada transakcija pada s porukom "Nisi administrator" (ovlast se provjerava prva).
 
 ## Izvan opsega
 - održavanje grada i ostali troškovi koji nisu faze projekata
@@ -141,6 +161,12 @@ Izravno slanje ETH-a na adresu modula (bez poziva `uplati`) se odbija, jer bi za
 - spaljivanje, trošenje i prodaja SLT bodova
 - tečaj ETH/EUR (oracle)
 - glasanje građana o projektima s težinom prema SLT (moguća buduća upotreba tokena)
+- odobravanje promjena od strane više administratora (M od N, multisig); implementirano je samo načelo četiri oka
+- razdoblje javne objave (npr. 72 h) prije potvrde faze
+- prijenos vlasništva u dva koraka (Ownable2Step)
+- zaštita od kružnog umnožavanja SLT-a (izvođač ponovno uplaćuje primljeni ETH); svako pravilo na lancu zaobilazi se novom adresom, pa je to prihvaćeni rizik
+- veza između otkazane faze i zamjenske faze s drugim izvođačem; otkazivanje i ponovno dodavanje je javno vidljivo kroz događaje, ali nije formalno povezano
+- sprječavanje prodaje SLT-a zajedno s novčanikom ili ključem (neprenosivost se ne može jamčiti izvan lanca); važno tek za buduće glasanje
 
 ## Otvorena pitanja
 Trenutno nema otvorenih pitanja.
