@@ -85,3 +85,42 @@
 | 3.1 (N36) Razdoblje objave od 72 h prije potvrde faze | odbijeno | Testovi bi trebali pomicanje vremena te sam to izbacio već kod roka, isti takav problem administratori rješavaju već s četiri oka. |
 | 3.2 (N38) Izvođač ne smije uplaćivati, zbog kružnog umnožavanja SLT-a | odbijeno | Izvođač samo uplati s druge adrese, pravilo bi davalo lažnu sigurnost. |
 | 3.5 (N40) Prijenos vlasništva u dva koraka (Ownable2Step) | odbijeno, premješteno u Izvan opsega | Ideja je konceptualno dobra, ali drastično mijenja sučelje, dodaje funkcije i testove, za kolegij je dovoljan transferOwnership, a dva koraka su rješenje za produkciju. |
+
+## Etapa 3
+
+### 2026-12-02 — Sučelje ugovora iz specifikacije
+- **Tražio sam:** da AI iz SPEC-a napiše dva Solidity sučelja (`ISlatinaToken` i `IProofOfProgressModul`) bez implementacije, s ulogom i oznakama kriterija iznad svake funkcije, i da me pita umjesto da pretpostavlja. Prompt:
+  ```
+  Iz docs/SPEC.md napiši dva Solidity sučelja (interface) u datoteci contracts/IProofOfProgress.sol za pragma solidity ^0.8.24. Jedno neka bude ISlatinaToken (token, uloge i administracija), a drugo IProofOfProgressModul (modul po izboru). Uključi sve funkcije i događaje iz specifikacije, s točnim tipovima parametara, bez implementacije. Iznad svake funkcije napiši komentar s ulogom koja je smije pozvati i oznakama kriterija (npr. SPEC: K1, K3).
+  Ako za neku funkciju moraš nešto pretpostaviti jer nije u specifikaciji, nemoj pretpostavljati, nego mi postavi pitanje.
+  ```
+- **AI je vratio:** prije pisanja koda postavio je 6 pitanja: trebaju li ERC-20 funkcije biti u sučelju tokena, što vraćaju `projekt` i `faza`, vraća li `dodajFazu` id nove faze, treba li modulu funkcija `token()` i trebaju li parametri događaja biti `indexed`. Nakon mojih odgovora napisao je sučelje koje se u Remixu kompajlira s 0.8.24 bez grešaka i upozorenja.
+- **Provjerio i ispravio:** svako pitanje bilo je rupa u SPEC-u. Dopunio sam SPEC (povratne vrijednosti, `token()` i novi kriterij K37) i popunio Sljedivost. Svih 39 kriterija pojavljuje se u tablici barem jednom, a svaka funkcija ima barem jedan kriterij.
+- **Naučio sam:** 
+
+### 2026-12-03 — Token i provjera u Remix VM-u
+- **Tražio sam:** da AI napiše ugovor `SlatinaToken` koji implementira `ISlatinaToken`, s OpenZeppelin ERC20 i Ownable, točno prema odlukama i porukama grešaka iz SPEC-a. Prompt:
+  ```
+  Napiši ugovor contracts/SlatinaToken.sol za Solidity ^0.8.24 koji implementira sučelje ISlatinaToken iz contracts/IProofOfProgress.sol. Koristi OpenZeppelin Contracts 5.x (ERC20 i Ownable, konstruktor Ownable(msg.sender)); importe piši kao @openzeppelin/contracts/...
+  Drži se docs/SPEC.md: odluke o izdavanju, prenosivosti, decimalama i ovlastima te točno one poruke grešaka koje su u kriterijima, napisane bez č, ć, ž, š, đ. Ne dodaj funkcije kojih nema u sučelju. Modul (IProofOfProgressModul) zasad ne implementiraj. Ako nešto nije u specifikaciji, nemoj pretpostavljati, nego mi postavi pitanje.
+  ```
+- **AI je vratio:** ugovor koji se kompajlira bez grešaka i upozorenja. Umjesto OpenZeppelinovog `onlyOwner` koristi vlastiti modifier `samoVlasnik`, jer `onlyOwner` baca grešku bez teksta, a SPEC traži poruku "Nisi vlasnik". `transfer`, `transferFrom` i `renounceOwnership` uvijek padaju, a `decimals` vraća 0. Dvije odluke AI je donio sam: redoslijed provjera u `postaviModul` (prvo "Modul je vec postavljen", pa provjere adrese) i neprenosivost preko prepisanih `transfer` i `transferFrom` umjesto unutarnje funkcije `_update`.
+- **Provjerio i ispravio:** objavio sam token u Remix VM-u (prvi račun je vlasnik) i ručno provjerio tri kriterija:
+
+| Kriterij | Što sam kliknuo | Očekivano | Dobiveno (poruka iz konzole) |
+|---|---|---|---|
+| K3 | Vlasnik (0x5B38…) pozvao `postaviAdministratora(0xAb84…, true)`, zatim `jeAdministrator(0xAb84…)` | Uspjeh, događaj `AdministratorPromijenjen`, `jeAdministrator` vraća true | status 1, događaj `AdministratorPromijenjen(0xAb84…, true)`, `decoded output: bool: true` |
+| K2 | S drugog računa (0xAb84…) pozvao `postaviAdministratora(0x4B20…, true)` | Pada: "Nisi vlasnik" | status 0, revert: "Nisi vlasnik" |
+| K7 | Vlasnik (0x5B38…) pozvao `renounceOwnership` | Pada: "Odricanje nije dopusteno" | revert: "Odricanje nije dopusteno" |
+
+![K3 dio 1](slike/k3-1.png)
+![K3 dio 2](slike/k3-2.png)
+![K3 dio 3](slike/k3-3.png)
+![K2 dio 1](slike/k2-1.png)
+![K2 dio 2](slike/k2-2.png)
+![K7 dio 1](slike/k7-1.png)
+![K7 dio 2](slike/k7-2.png)
+
+**Nalaz:** `renounceOwnership` je u Remixu imala gumb Call umjesto Transact, a konzola je zapisala `call`, a ne transakciju. AI je funkciju označio kao `pure` jer samo pada i ne mijenja stanje, pa je Remix prikazuje kao funkciju za čitanje. Isto vrijedi za `transfer` i `transferFrom`. Ponašanje je ispravno, jer bi i prava transakcija pala s istom porukom. Odstupanje je samo u prikazu: K7 kaže "transakcija pada", a dobiven je poziv koji pada. Odluka: 
+
+- **Naučio sam:**
