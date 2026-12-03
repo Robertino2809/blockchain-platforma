@@ -96,7 +96,7 @@
   ```
 - **AI je vratio:** prije pisanja koda postavio je 6 pitanja: trebaju li ERC-20 funkcije biti u sučelju tokena, što vraćaju `projekt` i `faza`, vraća li `dodajFazu` id nove faze, treba li modulu funkcija `token()` i trebaju li parametri događaja biti `indexed`. Nakon mojih odgovora napisao je sučelje koje se u Remixu kompajlira s 0.8.24 bez grešaka i upozorenja.
 - **Provjerio i ispravio:** svako pitanje bilo je rupa u SPEC-u. Dopunio sam SPEC (povratne vrijednosti, `token()` i novi kriterij K37) i popunio Sljedivost. Svih 39 kriterija pojavljuje se u tablici barem jednom, a svaka funkcija ima barem jedan kriterij.
-- **Naučio sam:** 
+- **Naučio sam:** SPEC je imao 38 kriterija i izgleda kao da je gotov, ali je pri pretvaranju u kod odmah vratilo 6 rupa, što vraćaju projekt i faza, vraća li dodajFazu id, nedostaje token(), trebaju li ERC-20 funkcije u sučelju i treba li indexed. Sučelje je jeftina provjera jer su samo potpisi funkcija bez logike i otkrivaju što SPEC nije rekao, puno je lakše ispraviti SPEC sada nego kada je kod već napisan. Svaka funkcija ima svoj kriterij, a svaki kriterij svoju funkciju, kod tog se vidi da ništa nije zaboravljeno niti višak.
 
 ### 2026-12-03 — Token i provjera u Remix VM-u
 - **Tražio sam:** da AI napiše ugovor `SlatinaToken` koji implementira `ISlatinaToken`, s OpenZeppelin ERC20 i Ownable, točno prema odlukama i porukama grešaka iz SPEC-a. Prompt:
@@ -121,6 +121,6 @@
 ![K7 dio 1](slike/k7-1.png)
 ![K7 dio 2](slike/k7-2.png)
 
-**Nalaz:** `renounceOwnership` je u Remixu imala gumb Call umjesto Transact, a konzola je zapisala `call`, a ne transakciju. AI je funkciju označio kao `pure` jer samo pada i ne mijenja stanje, pa je Remix prikazuje kao funkciju za čitanje. Isto vrijedi za `transfer` i `transferFrom`. Ponašanje je ispravno, jer bi i prava transakcija pala s istom porukom. Odstupanje je samo u prikazu: K7 kaže "transakcija pada", a dobiven je poziv koji pada. Odluka: 
+**Nalaz:** `renounceOwnership` je u Remixu imala gumb Call umjesto Transact, a konzola je zapisala `call`, a ne transakciju. AI je funkciju označio kao `pure` jer samo pada i ne mijenja stanje, pa je Remix prikazuje kao funkciju za čitanje. Isto vrijedi za `transfer` i `transferFrom`. Ponašanje je ispravno, jer bi i prava transakcija pala s istom porukom. Odstupanje je samo u prikazu: K7 kaže "transakcija pada", a dobiven je poziv koji pada. Odluka: zadržavam pure jer je ponašanje ispravno i nema upozorenja kompajlera, a razlika je samo u prikazu u Remixu.
 
-- **Naučio sam:**
+- **Naučio sam:** Da poziv i transakcija nisu isto, jeAdministrator je call i besplatan je, ne ide u blok i nema hash, dok postaviAdministratora je transakcija, ide u blok, ima hash i troši gas. Neuspješna transakcija košta, revert poništava sve. indexed se vidi u logovima, a adresa je završila u topics i po njoj se može pretraživati, a true je u data.
