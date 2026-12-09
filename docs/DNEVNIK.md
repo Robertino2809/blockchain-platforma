@@ -124,3 +124,28 @@
 **Nalaz:** `renounceOwnership` je u Remixu imala gumb Call umjesto Transact, a konzola je zapisala `call`, a ne transakciju. AI je funkciju označio kao `pure` jer samo pada i ne mijenja stanje, pa je Remix prikazuje kao funkciju za čitanje. Isto vrijedi za `transfer` i `transferFrom`. Ponašanje je ispravno, jer bi i prava transakcija pala s istom porukom. Odstupanje je samo u prikazu: K7 kaže "transakcija pada", a dobiven je poziv koji pada. Odluka: zadržavam pure jer je ponašanje ispravno i nema upozorenja kompajlera, a razlika je samo u prikazu u Remixu.
 
 - **Naučio sam:** Da poziv i transakcija nisu isto, jeAdministrator je call i besplatan je, ne ide u blok i nema hash, dok postaviAdministratora je transakcija, ide u blok, ima hash i troši gas. Neuspješna transakcija košta, revert poništava sve. indexed se vidi u logovima, a adresa je završila u topics i po njoj se može pretraživati, a true je u data.
+
+## Etapa 4
+
+### 2026-12-08 — Modul i testovi
+- **Tražio sam:** da AI napiše modul `ProofOfProgressModul` koji implementira `IProofOfProgressModul`, komunicira s tokenom samo kroz `ISlatinaToken` i drži se odluka i poruka grešaka iz SPEC-a, a zatim test za svaki kriterij u Hardhatu 3 (ESM, Mocha, ethers v6). Prompt:
+  ```
+  Napiši ugovor contracts/ProofOfProgressModul.sol za Solidity ^0.8.24 koji implementira IProofOfProgressModul iz contracts/IProofOfProgress.sol. Modul s tokenom komunicira samo kroz sučelje ISlatinaToken, a adresa tokena predaje se konstruktoru. Drži se docs/SPEC.md: odluke o modulu i točne poruke grešaka iz kriterija, bez č, ć, ž, š, đ. Ne dodaj funkcije kojih nema u sučelju. Ako nešto nije u specifikaciji, nemoj pretpostavljati, nego postavi pitanje.
+  ```
+- **AI je vratio:** modul (uplate s izdavanjem SLT-a, projekti i faze, potvrda s isplatom preko `call`, četiri oka preko polja `zadnjiUredio`, promjena cijene i otkazivanje) i 40 testova, po jedan za svaki od 39 kriterija (K33 ima dva). Ime svakog testa počinje oznakom kriterija. Lokalno `npx hardhat test` daje 40 passing. U SPEC sam dodao tablicu kriterij → test.
+- **Provjerio i ispravio:** Hardhat init je ponudio da prepiše moje datoteke `AGENTS.md`, `README.md` i `.gitignore`. Odbio sam, jer bi izgubio profesorova pravila i podatke iz E1. Nakon inita u repou su ostali Hardhatovi primjeri (`Counter.sol`, `Counter.t.sol`) koji su se vrtjeli kao "3 solidity" testa, pa sam ih obrisao. Prvi `npx hardhat compile` pao je jer OpenZeppelin nije bio instaliran (`HHE902`).
+- **Naučio sam:** U potvrdiFazu se faza prvo označi isplaćenom, a tek onda se šalje ETH, jer bi u suprotnom izvođač mogao ponovnim pozivom izvući novac dvaput.
+
+### 2026-12-08 — Greške i slabosti u kodu koji je napisao AI
+
+**1. Konstruktor modula ne provjerava adresu tokena**
+- **Što sam uočio:** konstruktor samo sprema adresu (`_token = ISlatinaToken(tokenAdresa)`) bez ikakve provjere. Ako se modul objavi s adresom nula ili s krivim ugovorom, svaka `uplati` i svaka administratorska funkcija pada, a jer je `_token` `immutable`, adresa se ne može ispraviti, nego se modul mora objaviti ponovno.
+- **Odluka:** Ne mijenjam, pri deployu provjeravam token()
+
+**2. `network.connect()` je zastario**
+- **Što sam uočio:** pri svakom `npx hardhat test` Hardhat 3.24 javlja upozorenje `hre.network.connect() is deprecated ... Use hre.network.create() or hre.network.getOrCreate()`. AI je testove napisao po primjeru iz uputa, koji koristi stariji način.
+- **Odluka:** Ostavljam, to je način iz uputa i testovi prolaze
+
+**3. K12 ne testira vlasnika koji nije administrator**
+- **Što sam uočio:** test K12 poziva svih pet administratorskih funkcija s računom `drugi`, koji nije ni vlasnik ni administrator. Matrica ovlasti za vlasnika kaže "ne (osim ako je i administrator)", ali nijedan test ne provjerava da vlasnik koji nije administrator stvarno pada.
+- **Odluka:** Ostavljam, modul uopće ne zna tko je vlasnik, nego pita samo jeAdministrator

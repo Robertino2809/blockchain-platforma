@@ -1,4 +1,4 @@
-# Naziv projekta
+# Proof Of Progress
 
 Autor: Robertino
 

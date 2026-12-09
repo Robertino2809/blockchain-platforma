@@ -193,3 +193,47 @@ Trenutno nema otvorenih pitanja.
 | `projekt`, `faza`, `brojProjekata` | K13, K15 |
 | `stanjeFonda` | K9, K15 |
 | `token` | K37 |
+
+### Kriterij → test (etapa 4)
+| Kriterij | Test (datoteka: ime testa) |
+|---|---|
+| K1 | `test/SlatinaToken.ts`: K1: uplata 0,005 ETH daje 5 SLT, decimals je 0 |
+| K2 | `test/SlatinaToken.ts`: K2: racun koji nije vlasnik ne moze postaviti administratora |
+| K3 | `test/SlatinaToken.ts`: K3: vlasnik dodaje i uklanja administratora |
+| K4 | `test/SlatinaToken.ts`: K4: transfer pada, salda se ne mijenjaju |
+| K5 | `test/SlatinaToken.ts`: K5: transferFrom pada i uz odobrenje |
+| K6a | `test/SlatinaToken.ts`: K6a: adresa koja nije modul ni vlasnik ne moze izdavati |
+| K6b | `test/SlatinaToken.ts`: K6b: ni vlasnik ne moze izdavati |
+| K7 | `test/SlatinaToken.ts`: K7: renounceOwnership pada, vlasnik ostaje isti |
+| K8 | `test/SlatinaToken.ts`: K8: administrator ne moze ukloniti drugog administratora |
+| K9 | `test/ProofOfProgressModul.ts`: K9: uplata 0,01 ETH puni fond, daje 10 SLT i emitira Uplata |
+| K10 | `test/ProofOfProgressModul.ts`: K10: uplata koja nije visekratnik 0,001 ETH pada |
+| K11a | `test/ProofOfProgressModul.ts`: K11a: uplata veca od 1 ETH pada |
+| K11b | `test/ProofOfProgressModul.ts`: K11b: uplata od 0 ETH pada |
+| K12 | `test/ProofOfProgressModul.ts`: K12: racun koji nije administrator ne moze upravljati projektima i fazama |
+| K13 | `test/ProofOfProgressModul.ts`: K13: administrator objavljuje projekt i dodaje fazu |
+| K14 | `test/ProofOfProgressModul.ts`: K14: faza s cijenom 0 pada |
+| K15 | `test/ProofOfProgressModul.ts`: K15: potvrda isplacuje izvodaca, smanjuje fond i emitira FazaIsplacena |
+| K16 | `test/ProofOfProgressModul.ts`: K16: isplacena faza ne moze se ponovno potvrditi |
+| K17 | `test/ProofOfProgressModul.ts`: K17: potvrda bez dovoljno sredstava pada, faza ostaje Aktivna |
+| K18 | `test/ProofOfProgressModul.ts`: K18: promjena cijene mijenja cijenu i emitira staru i novu cijenu s obrazlozenjem |
+| K19 | `test/ProofOfProgressModul.ts`: K19: promjena cijene bez obrazlozenja ili na 0 pada |
+| K20 | `test/ProofOfProgressModul.ts`: K20: cijena isplacene faze ne moze se promijeniti |
+| K21 | `test/ProofOfProgressModul.ts`: K21: otkazivanje oznaci fazu Otkazana, fond se ne mijenja |
+| K22 | `test/ProofOfProgressModul.ts`: K22: otkazana faza ne moze se potvrditi, promijeniti ni ponovno otkazati |
+| K23 | `test/ProofOfProgressModul.ts`: K23: dodavanje faze nepostojecem projektu pada |
+| K24 | `test/ProofOfProgressModul.ts`: K24: projekt s rokom u proslosti pada |
+| K25 | `test/ProofOfProgressModul.ts`: K25: otkazivanje bez obrazlozenja pada, faza ostaje Aktivna |
+| K26 | `test/SlatinaToken.ts`: K26: racun koji nije vlasnik ne moze postaviti modul |
+| K27 | `test/SlatinaToken.ts`: K27: modul ne moze biti adresa nula |
+| K28 | `test/SlatinaToken.ts`: K28: modul ne moze biti obican novcanik |
+| K29 | `test/SlatinaToken.ts`: K29: modul se postavlja samo jednom |
+| K30 | `test/SlatinaToken.ts`: K30: postavljanje modula emitira ModulPostavljen |
+| K31 | `test/ProofOfProgressModul.ts`: K31: dok modul nije postavljen u tokenu, uplata pada i fond ostaje 0 |
+| K32 | `test/SlatinaToken.ts`: K32: dodavanje i uklanjanje administratora emitira AdministratorPromijenjen |
+| K33 | `test/ProofOfProgressModul.ts`: K33: administrator koji je dodao fazu ne moze je potvrditi, drugi moze |
+| K33 | `test/ProofOfProgressModul.ts`: K33: administrator koji je zadnji promijenio cijenu ne moze potvrditi |
+| K34 | `test/ProofOfProgressModul.ts`: K34: isplacuje se trenutna (promijenjena) cijena |
+| K35 | `test/ProofOfProgressModul.ts`: K35: funkcije faze za nepostojeci projekt padaju s 'Projekt ne postoji' |
+| K36 | `test/ProofOfProgressModul.ts`: K36: ovlast se provjerava prva (ne-administrator, nepostojeci projekt) |
+| K37 | `test/ProofOfProgressModul.ts`: K37: token() vraca adresu tokena |
