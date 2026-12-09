@@ -149,3 +149,34 @@
 **3. K12 ne testira vlasnika koji nije administrator**
 - **Što sam uočio:** test K12 poziva svih pet administratorskih funkcija s računom `drugi`, koji nije ni vlasnik ni administrator. Matrica ovlasti za vlasnika kaže "ne (osim ako je i administrator)", ali nijedan test ne provjerava da vlasnik koji nije administrator stvarno pada.
 - **Odluka:** Ostavljam, modul uopće ne zna tko je vlasnik, nego pita samo jeAdministrator
+
+## Etapa 5
+
+### 2026-12-09 — Objava na Sepoliji
+- **Tražio sam:** da mi AI vodi objavu tokena i modula na Sepoliju iz Remixa preko MetaMaska, povezivanje ugovora (`postaviModul`), postavljanje dva administratora i prvi projekt s fazom.
+- **AI je vratio:** redoslijed koraka (token, modul s adresom tokena u konstruktoru, `postaviModul`, dva administratora, `objaviProjekt`, `dodajFazu`) i provjeru da `token()` na modulu vraća adresu tokena.
+- **Provjerio i ispravio:**
+  - Remix nije vidio MetaMask kao "Injected Provider". U Braveu se MetaMask nalazi pod Browser Extension.
+  - Kod deploya modula MetaMask je javio da nemam dovoljno Sepolia ETH-a za naknadu, pa sam uzeo ETH s faucet-a.
+  - Zbog ponovljenih klikova na Deploy na Sepoliji su završila tri primjerka SlatinaTokena. Administratora sam prvo postavio na krivom primjerku (`0xdb9B…`), pa je `objaviProjekt` pao s porukom "Nisi administrator" jer modul pita samo svoj token. Provjerom `token()` na modulu utvrdio sam koji je pravi (`0x5d47…`) i ponovio postavljanje na njemu.
+  - Prema odluci iz E4 provjerio sam `token()` odmah nakon deploya modula.
+- **Naučio sam:** Da modul pita samo svoj token, pa administrator postavljen na drugom primjerku ne vrijedi ništa, također naučio sam zašto je provjera token() nakon deploya stvarno trebala.
+
+### 2026-12-09 — Vue sučelje i scenariji
+- **Tražio sam:** Vue sučelje (Vue 3, Pinia, ethers v6, mapa `frontend/` prema AGENTS.md) koje se spaja na MetaMask, poziva barem dvije funkcije i prikazuje poruke grešaka iz ugovora.
+- **AI je vratio:** sučelje sa spajanjem MetaMaska i provjerom mreže Sepolia, prikazom bodova, uloge i stanja fonda, uplatom (`uplati`), popisom projekata i faza te potvrdom faze (`potvrdiFazu`). Poruka iz `require` prikazuje se na ekranu.
+- **Provjerio i ispravio:** odradio sam tri scenarija na Sepoliji:
+
+| Scenarij | Račun | Očekivano | Dobiveno |
+|---|---|---|---|
+| Uplata 0,01 ETH | Account 1 | 10 SLT, fond 0,01 ETH | 10 SLT, fond 0,01 ETH, "Uplata uspjela" |
+| Potvrda faze koju je dodao isti administrator | Account 1 | Pada: "Isti administrator ne moze potvrditi" | "Ugovor je odbio: Isti administrator ne moze potvrditi", MetaMask se nije ni otvorio |
+| Potvrda faze od drugog administratora | Account 2 | Izvođač dobiva 0,005 ETH, faza Isplacena | "Potvrda faze uspjela", fond 0,005 ETH, faza Isplacena |
+
+![Spojeno](slike/e5-1-spojeno.png)
+![Uplata](slike/e5-2-uplata.png)
+![Odbijeno](slike/e5-3-odbijeno.png)
+![Isplata](slike/e5-4-isplata.png)
+
+  Nakon prebacivanja na Account 2 u MetaMasku sučelje je i dalje pokazivalo Account 1. Account 2 sam morao posebno povezati sa stranicom i ponovno učitati stranicu.
+- **Naučio sam:** Kako napraviti deploy tokena, kako postavljati administratora i module, ethers simulira transakciju prije slanja, pa odbijena potvrda nije ni otvorila MetaMask i nije potrošila gas. Poruka iz require stiže do korisnika kroz e.reason.
